@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>你的社交面 · 语境沟通坐标测评</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#fff; --ink:#1f2937; --muted:#6b7280;
+    --primary:#3b6ea5; --primary2:#2f5c8a; --line:#e5e7eb;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:linear-gradient(180deg,#eef2f8,#f7f9fc 40%);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink); min-height:100vh; display:flex; justify-content:center; padding:18px;
+  }
+  .app{width:100%; max-width:680px;}
+  .card{
+    background:var(--card); border-radius:18px; padding:26px 22px;
+    box-shadow:0 12px 40px rgba(31,41,55,.08); border:1px solid #eef1f6;
+  }
+  h1{font-size:22px; margin:0 0 10px;}
+  h2{font-size:20px; margin:0 0 8px; line-height:1.45;}
+  h3{font-size:16px; margin:18px 0 6px; color:#244a73;}
+  p{line-height:1.75; color:#374151;}
+  .muted{color:var(--muted); font-size:13.5px;}
+  .sub-note{color:#8a94a6; font-size:13px; margin:-2px 0 8px;}
+  .progress-wrap{height:8px; background:#e8edf5; border-radius:99px; overflow:hidden; margin:14px 0 22px;}
+  .progress-bar{height:100%; width:0%; background:linear-gradient(90deg,#5b8ec9,#3b6ea5); transition:width .25s ease;}
+  .qmeta{display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:8px;}
+  .options{display:grid; gap:10px; margin-top:20px;}
+  .opt{
+    display:flex; align-items:center; gap:12px; padding:14px 16px;
+    border:1.5px solid var(--line); border-radius:12px; background:#fff;
+    cursor:pointer; transition:.15s; font-size:15px; color:#1f2937;
+  }
+  .opt:hover{border-color:#9db8d8; background:#f7faff;}
+  .opt.selected{border-color:var(--primary); background:#edf4fc; box-shadow:0 0 0 3px rgba(59,110,165,.12);}
+  .opt .num{
+    width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    background:#eef2f8; color:#4b5563; font-size:13px; font-weight:600; flex:0 0 auto;
+  }
+  .opt.selected .num{background:var(--primary); color:#fff;}
+  .actions{display:flex; justify-content:space-between; align-items:center; margin-top:22px; gap:10px;}
+  button{
+    border:none; border-radius:10px; padding:12px 18px; font-size:15px; cursor:pointer;
+    background:var(--primary); color:#fff; font-weight:600;
+  }
+  button.secondary{background:#eef2f8; color:#374151;}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  .start-center{text-align:center; padding:10px 4px;}
+  .badge{display:inline-block; padding:5px 10px; border-radius:999px; background:#eef4fb; color:#31577f; font-size:12px; margin:4px 4px 0 0;}
+  .result-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .score-box{background:#f7f9fc; border:1px solid #e8edf5; border-radius:12px; padding:12px 14px;}
+  .score-box .k{font-size:12px; color:var(--muted);}
+  .score-box .v{font-size:20px; font-weight:700; margin-top:2px;}
+  .tag-big{font-size:24px; font-weight:800; color:#244a73; margin:10px 0 4px; line-height:1.35;}
+  .radar-wrap{display:flex; justify-content:center; margin:14px 0 4px;}
+  .divider{height:1px; background:#eef1f6; margin:18px 0;}
+  .list{margin:8px 0 0; padding-left:18px; color:#374151; line-height:1.8;}
+  .analysis-box{background:#f7f9fc; border-left:4px solid var(--primary); padding:12px 14px; border-radius:8px; margin:10px 0;}
+  .flex-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .flex-row button{flex:1; min-width:120px;}
+  .disclaimer{
+    background:#f8fafc; border:1px dashed #d6e0ec; color:#64748b;
+    border-radius:10px; padding:10px 12px; font-size:12px; line-height:1.65; margin-top:12px;
+  }
+  .footer-sign{
+    margin-top:16px; text-align:center; font-size:12px; color:#9ca3af; letter-spacing:.3px;
+  }
+  @media (max-width:480px){
+    .card{padding:20px 16px;}
+    .result-grid{grid-template-columns:1fr 1fr;}
+  }
+  @media print{
+    body{background:#fff !important; padding:0 !important; display:block !important;}
+    .app{max-width:100% !important;}
+    .card{box-shadow:none !important; border:none !important; padding:0 !important;}
+    .actions,button{display:none !important;}
+    h1,h2,h3,.tag-big{page-break-after:avoid;}
+    .score-box,.analysis-box,.radar-wrap,.list{page-break-inside:avoid;}
+    .radar-wrap svg{max-width:240px; margin:0 auto;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card" id="app"></div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { id:1, text:"气氛一僵，我身体会先紧起来，想快点结束。", reverse:false, dims:["Z2"] },
+  { id:2, text:"我通常会把需求直接说明白，尽量不让对方猜。", reverse:true, dims:["X"] },
+  { id:3, text:"讨论时我常注意到有没有人被晾在一边。", reverse:false, dims:["Y"] },
+  { id:4, text:"有分歧时，我通常会当场把问题说出来。", reverse:false, dims:["Z1"] },
+  { id:5, text:"别人没明说时，我往往能感觉到他真正想表达什么。", reverse:false, dims:["X"] },
+  { id:6, text:"只要事情办成，对方语气冷一点我不太在意。", reverse:true, dims:["Y"] },
+  { id:7, text:"意见不同时，我能比较自然地跟对方争几句。", reverse:false, dims:["Z1"] },
+  { id:8, text:"关系熟的人之间，有些事我觉得不用说破。", reverse:false, dims:["X"] },
+  { id:9, text:"拒绝别人时，我会额外想一下对方会不会难堪。", reverse:false, dims:["Y"] },
+  { id:10, text:"一件事如果没有书面确认，我会觉得不太踏实。", reverse:true, dims:["X"] },
+  { id:11, text:"有矛盾时，我常把不满先压着不说。", reverse:false, dims:["Z2"] },
+  { id:12, text:"我常注意到场合里谁情绪不对，即使没人说。", reverse:false, dims:["X"] },
+  { id:13, text:"一句话可能让场面变冷时，我通常会换说法。", reverse:false, dims:["Y"] },
+  { id:14, text:"别人让我不舒服时，我会直接讲。", reverse:false, dims:["Z1"] },
+  { id:15, text:"遇到分歧，我有时不争，只是觉得当时不适合处理。", reverse:false, dims:["Z3"] },
+  { id:16, text:"如果效率慢一点，但大家相处舒服，我能接受。", reverse:false, dims:["Y"] },
+  { id:17, text:"争执之后，我会反复回想自己是不是说错了。", reverse:false, dims:["Z2"] },
+  { id:18, text:"我可以在工作里只谈事情，不掺私人感受。", reverse:true, dims:["Y"] },
+  { id:19, text:"有矛盾时，我常换时间或换方式再处理。", reverse:false, dims:["Z3"] },
+  { id:20, text:"面对不同身份的人，我说话方式会自然不一样。", reverse:false, dims:["X"] },
+  { id:21, text:"气氛紧张时，我会明显心慌或坐不住。", reverse:false, dims:["W"] },
+  { id:22, text:"对方比较强势时，我通常先顺着，不太顶回去。", reverse:false, dims:["Z2"] },
+  { id:23, text:"开会时我更关注结论和分工，而不是气氛。", reverse:true, dims:["Y"] },
+  { id:24, text:"我会借规则、第三方或流程去推动事情。", reverse:false, dims:["Z3"] },
+  { id:25, text:"对方把细节反复确认，我会觉得有点生分。", reverse:false, dims:["X"] },
+  { id:26, text:"被人当面反驳后，我要过一阵才能平静。", reverse:false, dims:["W"] },
+  { id:27, text:"有些分歧我觉得不急着当场解决。", reverse:false, dims:["Z3"] },
+  { id:28, text:"对我来说，明确规则比关系好更省心。", reverse:true, dims:["Y"] },
+  { id:29, text:"现场气氛一变，我会跟着调整表达。", reverse:false, dims:["X"] },
+  { id:30, text:"对不同的人，我处理分歧的方式差别挺大。", reverse:false, dims:["Z4"] },
+  { id:31, text:"对方态度模糊时，我会反复想。", reverse:false, dims:["W"] },
+  { id:32, text:"当面说“我不同意”对我并不难。", reverse:false, dims:["Z1"] },
+  { id:33, text:"同样矛盾，在工作和私下我的反应不一样。", reverse:false, dims:["Z4"] },
+  { id:34, text:"关系不确定时，我会影响做事或休息。", reverse:false, dims:["W"] },
+  { id:35, text:"我会看对方强弱和关系远近决定怎么说。", reverse:false, dims:["Z4"] },
+  { id:36, text:"有时直接，有时绕开，取决于当时情况。", reverse:false, dims:["Z4"] },
+  { id:37, text:"我会花心思挑时机跟人提不同意见。", reverse:false, dims:["Z3"] },
+  { id:38, text:"别人帮我之后，我在分歧时更容易让步。", reverse:false, dims:["Z2"] },
+  { id:39, text:"听人说话时，我常会想“他背后真正想说的是什么”。", reverse:false, dims:["X"] },
+  { id:40, text:"事情定下来后，我更愿意按流程走，少靠人情变通。", reverse:true, dims:["Y"] }
+];
+
+const OPTIONS = [
+  { v:1, label:"非常不符合" },
+  { v:2, label:"比较不符合" },
+  { v:3, label:"不确定 / 一般" },
+  { v:4, label:"比较符合" },
+  { v:5, label:"非常符合" }
+];
+
+const LS_PROGRESS = "scm40_progress_v1";
+const LS_RESULT = "scm40_result_v1";
+
+let state = { screen:"intro", index:0, answers:{} };
+const app = document.getElementById("app");
+
+function saveProgress(){ try{ localStorage.setItem(LS_PROGRESS, JSON.stringify({index:state.index, answers:state.answers})); }catch(e){} }
+function loadProgress(){ try{ return JSON.parse(localStorage.getItem(LS_PROGRESS)); }catch(e){ return null; } }
+function clearProgress(){ try{ localStorage.removeItem(LS_PROGRESS); }catch(e){} }
+function saveResult(r){ try{ localStorage.setItem(LS_RESULT, JSON.stringify(r)); }catch(e){} }
+function loadResult(){ try{ return JSON.parse(localStorage.getItem(LS_RESULT)); }catch(e){ return null; } }
+function clearResult(){ try{ localStorage.removeItem(LS_RESULT); }catch(e){} }
+
+function render(){
+  if(state.screen === "intro") return renderIntro();
+  if(state.screen === "question") return renderQuestion();
+  if(state.screen === "result") return renderResult();
+}
+
+function renderIntro(){
+  const sp = loadProgress();
+  const sr = loadResult();
+  let extra = "";
+  if(sr && !sp){
+    extra += `<button onclick="showSavedResult()" style="margin-top:12px;width:100%;">查看上次保存的结果</button>`;
+  }
+  if(sp && Object.keys(sp.answers||{}).length > 0){
+    const done = Object.keys(sp.answers).length;
+    extra += `<button class="secondary" onclick="resumeProgress()" style="margin-top:12px;width:100%;">继续上次（已答 ${done} 题）</button>`;
+  }
+
+  app.innerHTML = `
+    <div class="start-center">
+      <h1>你的社交面</h1>
+      <p class="muted">语境沟通坐标测评 · SCM-40 · 约 5 分钟</p>
+      <p>本测评聚焦你在<b>泛社交与半熟人协作场景</b>中的默认沟通策略，不代表完整人格。请凭第一直觉作答，没有对错好坏。</p>
+      <div style="margin:14px 0 6px;">
+        <span class="badge">语境显隐 X</span>
+        <span class="badge">关系-任务 Y</span>
+        <span class="badge">张力策略 Z</span>
+        <span class="badge">心理安全 W</span>
+      </div>
+      <p class="muted">点击选项自动进入下一题，可返回上一题修改。<br/>进度和结果仅保存在本机浏览器。</p>
+      <button onclick="startTest()" style="margin-top:16px;width:100%;">开始测试</button>
+      ${extra}
+      <div class="disclaimer">
+        <b>免责声明：</b>本测评仅供自我探索与日常沟通参考，<b>不构成医学、心理诊断或临床治疗建议</b>，也不可作为招聘、晋升、保险、法律等重大决策的唯一依据。如存在持续情绪困扰或心理危机，请咨询具备资质的专业机构或医师。
+      </div>
+      <div class="footer-sign">
+        Designed &amp; Created by <b>Vida Xia</b> · SCM-40
+      </div>
+    </div>
+  `;
+}
+
+function startTest(){ clearProgress(); clearResult(); state={screen:"question",index:0,answers:{}}; saveProgress(); render(); }
+function resumeProgress(){ const p=loadProgress(); if(!p) return; state={screen:"question",index:Math.min(p.index||0,QUESTIONS.length-1),answers:p.answers||{}}; render(); }
+function showSavedResult(){ const r=loadResult(); if(!r) return; state.screen="result"; render(); }
+
+function renderQuestion(){
+  const q=QUESTIONS[state.index];
+  const total=QUESTIONS.length;
+  const pct=Math.round((state.index/total)*100);
+  const selected=state.answers[q.id];
+  app.innerHTML = `
+    <div class="qmeta"><span>第 ${state.index+1} / ${total} 题</span><span>${pct}%</span></div>
+    <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <h2>${q.text}</h2>
+    <div class="options">
+      ${OPTIONS.map(o=>`<div class="opt ${selected===o.v?'selected':''}" onclick="answer(${q.id},${o.v})"><div class="num">${o.v}</div><div>${o.label}</div></div>`).join("")}
+    </div>
+    <div class="actions">
+      <button class="secondary" ${state.index===0?"disabled":""} onclick="prev()">上一题</button>
+      <span class="muted">点击选项自动下一题</span>
+      <button class="secondary" onclick="skipOrNext()">${state.index===total-1?"查看结果":"下一题"}</button>
+    </div>
+  `;
+}
+
+function answer(id,v){
+  state.answers[id]=v; saveProgress();
+  if(state.index < QUESTIONS.length-1){ state.index++; saveProgress(); render(); }
+  else finish();
+}
+function prev(){ if(state.index>0){ state.index--; saveProgress(); render(); } }
+function skipOrNext(){
+  const q=QUESTIONS[state.index];
+  if(!state.answers[q.id]){ alert("请先选择一个选项"); return; }
+  if(state.index < QUESTIONS.length-1){ state.index++; saveProgress(); render(); }
+  else finish();
+}
+
+function finish(){
+  const { totals } = computeScores();
+  const xType=getXType(totals.X), yType=getYType(totals.Y), wType=getWType(totals.W);
+  const zRes=getZResult(totals);
+  const tag=getQuadrantTag(xType, yType, zRes.main.k);
+  const resultData={totals,xType,yType,wType,zRes,tag};
+  saveResult(resultData);
+  state={screen:"result",resultData};
+  clearProgress();
+  render();
+}
+
+function computeScores(){
+  const totals={X:0,Y:0,Z1:0,Z2:0,Z3:0,Z4:0,W:0};
+  QUESTIONS.forEach(q=>{
+    let raw=state.answers[q.id]||3;
+    let s=q.reverse?(6-raw):raw;
+    q.dims.forEach(d=>{totals[d]+=s;});
+  });
+  return {totals};
+}
+
+function getXType(x){ if(x<=15)return"超低语境 · 直球字面派"; if(x<=23)return"偏低语境 · 偏直接"; if(x<=31)return"偏高语境 · 读空气型"; return"超高语境 · 潜台词大师"; }
+function getYType(y){ if(y<=15)return"强任务型 · 契约效率派"; if(y<=23)return"偏任务型"; if(y<=31)return"偏关系型"; return"强关系型 · 人情氛围派"; }
+function getWType(w){ if(w<=8)return"心理安全较高 · 稳"; if(w<=14)return"中等"; return"容易紧张 · 内耗偏高"; }
+function getZResult(z){
+  const arr=[{k:"Z1",name:"直球对抗型",v:z.Z1},{k:"Z2",name:"紧张回避型",v:z.Z2},{k:"Z3",name:"策略统筹型",v:z.Z3},{k:"Z4",name:"场景切换型",v:z.Z4}];
+  arr.sort((a,b)=>b.v-a.v);
+  return {main:arr[0],second:arr[1],mixed:(arr[0].v-arr[1].v)<=3};
+}
+
+function getQuadrantTag(xType, yType, zKey){
+  const xHigh = xType.includes("高语境");
+  const yHigh = yType.includes("关系");
+
+  const map = {
+    "高-关": { Z1:"温柔直球怪", Z2:"气氛保龄球", Z3:"人情太极宗师", Z4:"社交变色龙" },
+    "高-任": { Z1:"微笑拆台王", Z2:"静音军师", Z3:"幕后剧本家", Z4:"看人下菜碟大师" },
+    "低-关": { Z1:"直球护短侠", Z2:"嘴硬心软怪", Z3:"热心居委会", Z4:"看场暖场王" },
+    "低-任": { Z1:"人形进度条", Z2:"规矩守门员", Z3:"规则漏洞猎手", Z4:"双面执行官" }
+  };
+
+  const key = `${xHigh ? "高" : "低"}-${yHigh ? "关" : "任"}`;
+  return map[key][zKey];
+}
+
+function buildAnalysis(totals,xType,yType,wType,zRes){
+  const xHigh=xType.includes("高语境"), yHigh=yType.includes("关系"), zMain=zRes.main.k;
+  const wHigh=totals.W>14, wLow=totals.W<=8;
+
+  const core=`${xHigh?"你更依赖语境、氛围和潜台词来理解信息":"你更依赖明确字面、规则和直接表达"}；${yHigh?"做决定时更在意关系、面子与情绪氛围":"做决定时更看重目标、效率与契约结果"}；遇到分歧时，主导策略是「${zRes.main.name}」${zRes.mixed?`，同时带有「${zRes.second.name}」的混合特征`:""}。`;
+  const logic=xHigh
+    ?"你习惯先读空气：对方没说的部分，往往比说出来的更重要。你需要安全感与默契，讨厌被生硬逼问。"
+    :"你习惯先看字面：把话说清楚、把边界写明白，比猜来猜去更省心。你需要确定性和可执行信息。";
+  const relationLogic=yHigh
+    ?"你天然会照顾场上的情绪温度，拒绝别人时会先想对方难不难堪。关系好，你才更愿意推进事情。"
+    :"你天然会把人事物分开，对事不对人。只要目标一致、规则清晰，语气冷一点你不太往心里去。";
+
+  const zLogicMap={
+    Z1:"你面对分歧倾向当场摊开讲，直球、干脆，讨厌拖着。优点是高效清晰，风险是容易让高语境的人感到压迫。",
+    Z2:"你面对分歧时内在张力较高，容易先压着、先顺着，事后又反复回想。需要注意：这不等于你没主见，而是你当时优先保关系或避风险。",
+    Z3:"你面对分歧不靠硬刚，而擅长换时间、换框架、借规则/第三方推进。表面不争，实际在统筹，常适合协调、谈判、项目管理。",
+    Z4:"你会根据对象、场合、强弱关系灵活切换刚柔策略。适应力强，但有时也会让别人摸不清你的固定边界。"
+  };
+
+  const strengths=[];
+  if(xHigh&&yHigh)strengths.push("氛围感知强，容易让人感到被照顾");
+  if(xHigh&&!yHigh)strengths.push("既懂潜台词又能盯目标，适合复杂协调");
+  if(!xHigh&&yHigh)strengths.push("表达直接但心不冷，容易建立信任");
+  if(!xHigh&&!yHigh)strengths.push("边界清晰、效率高，适合规则明确的环境");
+  if(zMain==="Z3")strengths.push("擅长迂回统筹，不靠正面冲突也能推进");
+  if(zMain==="Z4")strengths.push("场景适应力强，能刚能柔");
+  if(zMain==="Z1")strengths.push("敢当面澄清，减少误会累积");
+  if(zMain==="Z2")strengths.push("对关系风险敏感，常能提前察觉气氛不对");
+
+  const risks=[];
+  if(xHigh)risks.push("容易默认对方“应该懂”，遇到直球型会觉得自己被冒犯或对方太粗");
+  if(!xHigh)risks.push("容易忽略对方的面子与潜台词，被高语境的人认为太硬");
+  if(yHigh)risks.push("可能为了和谐牺牲效率，或不好意思拒绝而累积委屈");
+  if(!yHigh)risks.push("可能显得只讲事不讲情，关系型的人会觉得你冷");
+  if(zMain==="Z2")risks.push("回避+反复回想，容易内耗；要区分“策略性不争”和“恐惧性忍让”");
+  if(zMain==="Z1")risks.push("直球容易升级冲突，尤其对高语境/高关系型");
+  if(zMain==="Z3")risks.push("过度迂回可能让人不知道你真实立场，误以为你模糊");
+  if(zMain==="Z4")risks.push("切换太多可能让人抓不到你的稳定边界");
+
+  const advice=[];
+  advice.push(xHigh?"遇到直球型时，主动把潜台词翻译成一句明确结论，能大幅降低误解。":"遇到高语境型时，先给一点缓冲和面子，再讲明确结论，对方更愿意接。");
+  advice.push(yHigh?"练习用“对事不对人”的句式拒绝：先肯定关系，再给明确边界。":"在讲结论前先补一句情绪确认，比如“我知道你也不容易”，能显著降低对抗感。");
+  if(zMain==="Z2")advice.push("冲突当下先给自己10分钟缓冲，再决定是策略性不争还是真的需要表达。");
+  if(zMain==="Z3")advice.push("迂回时可以偶尔明示底线，避免别人误以为你没有立场。");
+  if(zMain==="Z1")advice.push("直球前先问一句“你现在方便听直接版本吗”，能保留效率又减少冒犯。");
+  if(zMain==="Z4")advice.push("关键关系里固定一套可预期的原则，避免对方觉得你忽冷忽热。");
+
+  const match=[];
+  if(xHigh)match.push("和低语境直球型相处：请对方把结论说清，你也尽量别用沉默代替拒绝。");
+  else match.push("和高语境读空气型相处：多给缓冲句，别逼对方当场表态。");
+  if(yHigh)match.push("和任务型相处：先对齐目标和分工，再谈感受，避免被认为拖节奏。");
+  else match.push("和关系型相处：先照顾情绪温度，再讲规则，避免被认为冷硬。");
+  if(wHigh)match.push("你内在张力较高，重要沟通前先写好要点，减少临场焦虑。");
+  if(wLow)match.push("你心理安全较高，注意别把别人的紧张误判为不配合。");
+
+  return {core,logic,relationLogic,zLogicMap,zMain,strengths,risks,advice,match};
+}
+
+function radarSVG(scores){
+  const dims=[{k:"X",label:"语境X",max:45},{k:"Y",label:"关系Y",max:45},{k:"Z1",label:"直说Z1",max:20},{k:"Z3",label:"统筹Z3",max:25},{k:"Z4",label:"灵活Z4",max:20},{k:"W",label:"焦虑W",max:20}];
+  const cx=170,cy=160,r=100,n=dims.length;
+  const angle=i=>(Math.PI*2*i/n)-Math.PI/2;
+  const point=(val,max,i)=>{const ratio=Math.max(0,Math.min(1,val/max)); return [cx+Math.cos(angle(i))*r*ratio,cy+Math.sin(angle(i))*r*ratio];};
+  let grid="";
+  [0.25,0.5,0.75,1].forEach(scale=>{
+    const pts=dims.map((d,i)=>{const rr=r*scale; return [cx+Math.cos(angle(i))*rr,cy+Math.sin(angle(i))*rr];}).map(p=>p.join(",")).join(" ");
+    grid+=`<polygon points="${pts}" fill="none" stroke="#e5eaf2" stroke-width="1"/>`;
+  });
+  let axes="";
+  dims.forEach((d,i)=>{
+    const [x2,y2]=[cx+Math.cos(angle(i))*r,cy+Math.sin(angle(i))*r];
+    axes+=`<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#e5eaf2" stroke-width="1"/>`;
+    const lx=cx+Math.cos(angle(i))*(r+22), ly=cy+Math.sin(angle(i))*(r+18);
+    axes+=`<text x="${lx}" y="${ly}" font-size="11" fill="#6b7280" text-anchor="middle">${d.label}</text>`;
+  });
+  const dataPts=dims.map((d,i)=>point(scores[d.k]||0,d.max,i));
+  const dataStr=dataPts.map(p=>p.join(",")).join(" ");
+  const dots=dataPts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#3b6ea5"/>`).join("");
+  return `<svg viewBox="0 0 340 320" width="100%" height="300">${grid}${axes}<polygon points="${dataStr}" fill="rgba(59,110,165,.22)" stroke="#3b6ea5" stroke-width="2"/>${dots}</svg>`;
+}
+
+function renderResult(){
+  let data=state.resultData||loadResult();
+  if(!data){
+    const {totals}=computeScores();
+    const xType=getXType(totals.X),yType=getYType(totals.Y),wType=getWType(totals.W),zRes=getZResult(totals),tag=getQuadrantTag(xType,yType,zRes.main.k);
+    data={totals,xType,yType,wType,zRes,tag};
+  }
+  const {totals,xType,yType,wType,zRes,tag}=data;
+  const a=buildAnalysis(totals,xType,yType,wType,zRes);
+  const subText = zRes.mixed
+    ? `张力策略混合：${zRes.main.name} / ${zRes.second.name}（两者接近）`
+    : `张力主策略：${zRes.main.name}`;
+
+  app.innerHTML=`
+    <h1>你的社交面 · 结果</h1>
+    <div class="tag-big">${tag}</div>
+    <p class="sub-note">${subText}</p>
+    <p class="muted">注：本结果反映你在泛社交/半熟人协作场的默认模式；亲密关系或高压工作场可能不同。</p>
+
+    <div class="radar-wrap">${radarSVG(totals)}</div>
+
+    <div class="result-grid">
+      <div class="score-box"><div class="k">语境分 X</div><div class="v">${totals.X}</div><div class="muted">${xType}</div></div>
+      <div class="score-box"><div class="k">关系-任务 Y</div><div class="v">${totals.Y}</div><div class="muted">${yType}</div></div>
+      <div class="score-box"><div class="k">Z1 直说</div><div class="v">${totals.Z1}</div></div>
+      <div class="score-box"><div class="k">Z2 紧张回避</div><div class="v">${totals.Z2}</div></div>
+      <div class="score-box"><div class="k">Z3 策略统筹</div><div class="v">${totals.Z3}</div></div>
+      <div class="score-box"><div class="k">Z4 场景灵活</div><div class="v">${totals.Z4}</div></div>
+      <div class="score-box"><div class="k">心理安全 W</div><div class="v">${totals.W}</div><div class="muted">${wType}</div></div>
+    </div>
+
+    <div class="divider"></div>
+    <h3>核心画像</h3>
+    <div class="analysis-box">${a.core}</div>
+
+    <h3>沟通底层逻辑</h3>
+    <div class="analysis-box">${a.logic}<br/>${a.relationLogic}</div>
+
+    <h3>面对分歧时</h3>
+    <div class="analysis-box">${a.zLogicMap[a.zMain]}</div>
+
+    <h3>优势场景</h3>
+    <ul class="list">${a.strengths.map(s=>`<li>${s}</li>`).join("")}</ul>
+
+    <h3>雷区提醒</h3>
+    <ul class="list">${a.risks.map(s=>`<li>${s}</li>`).join("")}</ul>
+
+    <h3>相处建议</h3>
+    <ul class="list">${a.advice.map(s=>`<li>${s}</li>`).join("")}</ul>
+
+    <h3>关系匹配提示</h3>
+    <ul class="list">${a.match.map(s=>`<li>${s}</li>`).join("")}</ul>
+
+    <div class="disclaimer">
+      <b>免责声明：</b>本测评仅供自我探索与日常沟通参考，<b>不构成医学、心理诊断或临床治疗建议</b>，也不可作为招聘、晋升、保险、法律等重大决策的唯一依据。如存在持续情绪困扰或心理危机，请咨询具备资质的专业机构或医师。
+    </div>
+
+    <div class="footer-sign">
+      Designed &amp; Created by <b>Vida Xia</b>
+    </div>
+
+    <div class="actions flex-row" style="margin-top:20px;">
+      <button class="secondary" onclick="restart()">重新测试</button>
+      <button class="secondary" onclick="copyReport()">复制文字报告</button>
+      <button class="secondary" onclick="clearSavedResult()">清除保存结果</button>
+      <button onclick="window.print()">打印 / 保存PDF</button>
+    </div>
+  `;
+}
+
+function copyReport(){
+  const data=state.resultData||loadResult();
+  if(!data){ alert("暂无结果"); return; }
+  const {totals,xType,yType,wType,zRes,tag}=data;
+  const a=buildAnalysis(totals,xType,yType,wType,zRes);
+  const text=[
+    "【你的社交面 · 语境沟通坐标测评】",
+    `结果标签：${tag}`,
+    `主/混策略：${zRes.mixed ? zRes.main.name + " / " + zRes.second.name + "（混合）" : zRes.main.name}`,
+    `X 语境：${totals.X}（${xType}）`,
+    `Y 关系-任务：${totals.Y}（${yType}）`,
+    `Z1 直说：${totals.Z1} / Z2 紧张回避：${totals.Z2} / Z3 策略统筹：${totals.Z3} / Z4 场景灵活：${totals.Z4}`,
+    `W 心理安全：${totals.W}（${wType}）`,
+    "",
+    "核心画像：" + a.core,
+    "沟通底层逻辑：" + a.logic + " " + a.relationLogic,
+    "面对分歧时：" + a.zLogicMap[a.zMain],
+    "",
+    "优势场景：\n- " + a.strengths.join("\n- "),
+    "雷区提醒：\n- " + a.risks.join("\n- "),
+    "相处建议：\n- " + a.advice.join("\n- "),
+    "关系匹配提示：\n- " + a.match.join("\n- "),
+    "",
+    "注：本结果反映泛社交/半熟人协作场的默认模式，不代表完整人格。本测评仅供自我探索参考，不构成医学或心理诊断。",
+    "Designed & Created by Vida Xia"
+  ].join("\n");
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>alert("文字报告已复制到剪贴板")).catch(()=>fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");
+  ta.value=text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); alert("文字报告已复制"); }
+  catch(e){ alert("复制失败，请长按结果页手动保存"); }
+  document.body.removeChild(ta);
+}
+
+function restart(){ clearProgress(); clearResult(); state={screen:"intro",index:0,answers:{}}; render(); }
+function clearSavedResult(){ clearResult(); alert("已清除本机保存的结果"); state={screen:"intro",index:0,answers:{}}; render(); }
+
+render();
+</script>
+</body>
+</html>
